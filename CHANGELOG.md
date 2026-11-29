@@ -7,7 +7,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-11-26
+## [0.2.0] - 2026-11-29
 
 **Upgrade from 0.1.0.** 0.1.0 can remove unrelated containers and overwrite production secrets.
 
