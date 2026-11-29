@@ -6,6 +6,8 @@ See the main [README](../README.md#installation) for installation options.
 
 ## Before you start
 
+New to VPSes? Follow [Preparing a fresh Ubuntu VPS](preparing-a-server.md) first, then come back here.
+
 You need a Linux VPS (Ubuntu is the target) with:
 
 - Docker Engine and Compose v2 ([install guide](https://docs.docker.com/engine/install/)). Ship does not install them.
