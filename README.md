@@ -141,6 +141,8 @@ go install github.com/Koded0214h/ship@latest
 
 ## Quick start
 
+For tab completion, see [Shell completion](docs/getting-started.md#shell-completion).
+
 ```bash
 ship init              # detect your project, choose a server, SSH key and (optionally) an AI provider
 ship connect           # check the SSH connection and host key
