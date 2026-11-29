@@ -169,7 +169,7 @@ ship doctor            # diagnose problems
 
 | Flag | Meaning |
 |---|---|
-| `--dry-run` | Show the plan without connecting or changing anything |
+| `--dry-run` | Show the plan without connecting to the server or changing anything (with AI configured, the provider is still asked for the plan) |
 | `--no-ai` | Use the built-in templates even if a provider is configured |
 | `--describe "..."` | Give the AI provider your description instead of being asked |
 | `-y`, `--yes` | Don't ask questions (for scripts) |
