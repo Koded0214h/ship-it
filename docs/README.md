@@ -1,5 +1,6 @@
 # Ship Docs
 
+- [Upgrading from v0.1.0](upgrading.md) — required if you used the early release.
 - [Getting Started](getting-started.md) — installing Ship and running through `init` → `connect` → `deploy`, plus `doctor`, `logs`, and `config`.
 - [Configuration](configuration.md) — the full `.ship/config.yaml` schema and what each field does.
 - [Architecture](architecture.md) — how a deploy flows from project detection to a running container on your VPS.
