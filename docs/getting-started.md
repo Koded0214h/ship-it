@@ -61,3 +61,13 @@ Checks config, SSH, Docker and Compose, free disk, the app's containers, your AI
 ## `ship config`
 
 View and edit settings without re-running `init`.
+
+## Uninstall
+
+Ship can be uninstalled depending on how you installed it:
+
+- **Homebrew**: `brew uninstall ship` and optionally `brew untap Koded0214h/tap`
+- **Install script**: Delete the binary from where it was installed. Use `which ship` to see the location. It's typically `/usr/local/bin/ship` or `~/.local/bin/ship`
+- **Go install**: Delete `$(go env GOPATH)/bin/ship`
+- **Per project**: Delete the `.ship/` directory in your project
+- **On the server**: Stop the app with `docker compose down` in `~/ship/<app>`, then remove that directory
