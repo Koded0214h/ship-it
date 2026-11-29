@@ -39,6 +39,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - Deploy shows the exact files before asking for confirmation, and rejects plans that reach into the host.
 - Docker with Compose v2 must already be installed.
 - Existing app names with spaces or other special characters are now rejected.
+- The install script finds the latest release without the rate-limited GitHub API.
+- Links point to the renamed `Koded0214h/ship-it` repository. The Go module path is unchanged.
 
 ### Removed
 - GitHub Actions workflow generation, which did not work.
@@ -53,7 +55,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - `ship init` accepts an `~/.ssh/config` alias and a typed key path.
 - `app.public_port`, to run beside a server already using port 80. The app container no longer publishes a host port.
 - `ship status`, and `ship logs --tail/--service/--no-follow/--build`.
-- The install script verifies release checksums.
+- The install script verifies release checksums, accepts `SHIP_VERSION` to pin a version, and falls back to `~/.local/bin` when `/usr/local/bin` isn't writable.
 - Deterministic fallback for language/framework detection when no AI provider is configured.
 - Open-source project scaffolding: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue/PR templates.
 

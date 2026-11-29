@@ -1,9 +1,8 @@
 #!/bin/sh
 set -e
 
-REPO="Koded0214h/ship"
+REPO="Koded0214h/ship-it"
 BINARY="ship"
-INSTALL_DIR="${SHIP_INSTALL_DIR:-/usr/local/bin}"
 
 # Colors
 RED='\033[0;31m'
@@ -11,9 +10,9 @@ GREEN='\033[0;32m'
 DIM='\033[2m'
 RESET='\033[0m'
 
-info()  { printf "${DIM}  %s${RESET}\n" "$1"; }
-ok()    { printf "${GREEN}  ✓ %s${RESET}\n" "$1"; }
-fail()  { printf "${RED}  ✗ %s${RESET}\n" "$1"; exit 1; }
+info()  { printf '%b  %s%b\n' "$DIM" "$1" "$RESET"; }
+ok()    { printf '%b  ✓ %s%b\n' "$GREEN" "$1" "$RESET"; }
+fail()  { printf '%b  ✗ %s%b\n' "$RED" "$1" "$RESET"; exit 1; }
 
 echo ""
 echo "  Installing Ship..."
@@ -37,16 +36,22 @@ esac
 
 info "Detected: $OS/$ARCH"
 
-# Fetch latest version from GitHub
-VERSION="$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" \
-  | grep '"tag_name"' \
-  | sed -E 's/.*"tag_name": *"([^"]+)".*/\1/')"
-
-if [ -z "$VERSION" ]; then
-  fail "Could not determine latest version. Is the repo public and has a release?"
+# Pick the version: SHIP_VERSION if set, otherwise the latest release.
+# The latest release is read from the github.com redirect, not the REST API,
+# which allows only 60 unauthenticated requests an hour per IP.
+if [ -n "${SHIP_VERSION:-}" ]; then
+  VERSION="v${SHIP_VERSION#v}"
+  info "Requested version: $VERSION"
+else
+  LATEST_URL="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/${REPO}/releases/latest")" \
+    || fail "Could not reach github.com to find the latest version"
+  VERSION="${LATEST_URL##*/}"
+  case "$VERSION" in
+    v[0-9]*) ;;
+    *) fail "Could not determine latest version. Set SHIP_VERSION, for example SHIP_VERSION=v0.2.0" ;;
+  esac
+  info "Latest version: $VERSION"
 fi
-
-info "Latest version: $VERSION"
 
 # Build download URL
 ARCHIVE="ship_${VERSION#v}_${OS}_${ARCH}.tar.gz"
@@ -58,7 +63,7 @@ info "Downloading $ARCHIVE"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-curl -fsSL "$URL" -o "$TMP/$ARCHIVE" || fail "Download failed: $URL"
+curl -fsSL "$URL" -o "$TMP/$ARCHIVE" || fail "Download failed: $URL (does $VERSION exist for $OS/$ARCH?)"
 
 # Verify the download against the release checksums
 curl -fsSL "https://github.com/${REPO}/releases/download/${VERSION}/checksums.txt" -o "$TMP/checksums.txt" \
@@ -76,17 +81,40 @@ ok "Checksum verified"
 
 tar -xzf "$TMP/$ARCHIVE" -C "$TMP"
 
-# Install
-if [ -w "$INSTALL_DIR" ]; then
-  mv "$TMP/$BINARY" "$INSTALL_DIR/$BINARY"
-  chmod +x "$INSTALL_DIR/$BINARY"
+# Install: SHIP_INSTALL_DIR if set, otherwise /usr/local/bin (with sudo if
+# needed), otherwise ~/.local/bin.
+if [ -n "${SHIP_INSTALL_DIR:-}" ]; then
+  INSTALL_DIR="$SHIP_INSTALL_DIR"
+  mkdir -p "$INSTALL_DIR" || fail "Could not create $INSTALL_DIR"
+  SUDO=""
+elif [ -w /usr/local/bin ]; then
+  INSTALL_DIR=/usr/local/bin
+  SUDO=""
+elif command -v sudo >/dev/null 2>&1 && [ -d /usr/local/bin ]; then
+  INSTALL_DIR=/usr/local/bin
+  SUDO=sudo
+  info "Using sudo to write to $INSTALL_DIR"
 else
-  sudo mv "$TMP/$BINARY" "$INSTALL_DIR/$BINARY"
-  sudo chmod +x "$INSTALL_DIR/$BINARY"
+  INSTALL_DIR="$HOME/.local/bin"
+  mkdir -p "$INSTALL_DIR" || fail "Could not create $INSTALL_DIR"
+  SUDO=""
 fi
+
+as_installer() { if [ -n "$SUDO" ]; then sudo "$@"; else "$@"; fi; }
+as_installer mv "$TMP/$BINARY" "$INSTALL_DIR/$BINARY" || fail "Could not write to $INSTALL_DIR"
+as_installer chmod +x "$INSTALL_DIR/$BINARY"
 
 ok "Installed to $INSTALL_DIR/$BINARY"
 ok "ship $VERSION ready"
+
+case ":$PATH:" in
+  *":$INSTALL_DIR:"*) ;;
+  *)
+    echo ""
+    info "$INSTALL_DIR is not on your PATH. Add it with:"
+    info "  export PATH=\"$INSTALL_DIR:\$PATH\""
+    ;;
+esac
 echo ""
 echo "  Run: ship init"
 echo ""

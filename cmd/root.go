@@ -16,7 +16,7 @@ var version = "dev"
 
 var rootCmd = &cobra.Command{
 	Use:     "ship",
-	Short:   "Deploy your apps to your own VPS using natural language",
+	Short:   "Deploy your app to your own VPS with one command, with or without AI",
 	Version: version,
 	Long:    banner(),
 	// Errors are printed once by Execute; usage text would bury them.
@@ -60,6 +60,6 @@ func banner() string {
 		Foreground(ui.Brand).
 		Bold(true).
 		Render("Ship 🚀")
-	sub := ui.MutedStyle.Render("Deploy to your VPS using natural language.")
+	sub := ui.MutedStyle.Render("Deploy to your own VPS with one command.")
 	return fmt.Sprintf("%s\n%s", title, sub)
 }
