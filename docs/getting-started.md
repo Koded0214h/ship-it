@@ -8,7 +8,7 @@ See the main [README](../README.md#installation) for installation options.
 
 You need a Linux VPS (Ubuntu is the target) with:
 
-- Docker Engine and Compose v2 ([install guide](https://docs.docker.com/engine/install/)). Ship does not install them.
+- Docker Engine and Compose v2. See [Preparing a Server](preparing-a-server.md) for instructions on setting up a fresh Ubuntu VPS.
 - An SSH user that can run `docker` without `sudo`.
 - `bash` and `flock` (present on Ubuntu).
 - Port 80 free and reachable, or another port set as `app.public_port`.
