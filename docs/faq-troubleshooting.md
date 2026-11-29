@@ -44,4 +44,4 @@ Ship requests port 80 on the server, using your domain as the `Host` header. Any
 - SSH keys: wherever `server.key_path` points. Used only to sign the SSH handshake.
 - AI API key: `.ship/config.yaml` (mode `0600`), sent only to your provider.
 
-Still stuck? Open a [GitHub issue](https://github.com/Koded0214h/ship/issues). Report security problems privately, as described in [SECURITY.md](../SECURITY.md).
+Still stuck? Open a [GitHub issue](https://github.com/Koded0214h/ship-it/issues). Report security problems privately, as described in [SECURITY.md](../SECURITY.md).

@@ -27,7 +27,7 @@ frontend/           Marketing site (React + Vite), not shipped in the CLI binary
 **Requirements:** Go 1.26.11+ (see `go.mod`), and Node 18+ if you're working on `frontend/`.
 
 ```bash
-git clone https://github.com/Koded0214h/ship.git
+git clone https://github.com/Koded0214h/ship-it.git
 cd ship
 go build -o ship .
 ./ship --help

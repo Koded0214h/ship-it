@@ -7,6 +7,16 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-29
+
+**Upgrade from 0.1.0.** 0.1.0 can remove unrelated containers and overwrite production secrets.
+
+### Known limitations
+- No HTTPS, CI/CD generation or rollback.
+- A redeploy can briefly answer 502 while containers are replaced.
+- One app per server is the supported setup.
+- Only a small Python app has been deployed to a real server. Postgres, Redis, workers and AI-generated plans have not.
+
 ### Security
 - Built with Go 1.26.11 and updated modules, fixing known vulnerabilities in the standard library, `golang.org/x/crypto`, `x/net` and others.
 - SSH host keys are verified against `known_hosts`; new servers must be confirmed and changed keys are refused.
@@ -29,6 +39,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - Deploy shows the exact files before asking for confirmation, and rejects plans that reach into the host.
 - Docker with Compose v2 must already be installed.
 - Existing app names with spaces or other special characters are now rejected.
+- The install script finds the latest release without the rate-limited GitHub API.
+- Links point to the renamed `Koded0214h/ship-it` repository. The Go module path is unchanged.
 
 ### Removed
 - GitHub Actions workflow generation, which did not work.
@@ -43,7 +55,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - `ship init` accepts an `~/.ssh/config` alias and a typed key path.
 - `app.public_port`, to run beside a server already using port 80. The app container no longer publishes a host port.
 - `ship status`, and `ship logs --tail/--service/--no-follow/--build`.
-- The install script verifies release checksums.
+- The install script verifies release checksums, accepts `SHIP_VERSION` to pin a version, and falls back to `~/.local/bin` when `/usr/local/bin` isn't writable.
 - Deterministic fallback for language/framework detection when no AI provider is configured.
 - Open-source project scaffolding: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue/PR templates.
 
@@ -58,5 +70,6 @@ Initial public release.
 - Support for multiple AI providers.
 - Domain + optional SSL configuration in `.ship/config.yaml`.
 
-[Unreleased]: https://github.com/Koded0214h/ship-it/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Koded0214h/ship-it/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Koded0214h/ship-it/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Koded0214h/ship-it/releases/tag/v0.1.0
