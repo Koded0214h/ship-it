@@ -8,9 +8,10 @@ import (
 )
 
 var connectCmd = &cobra.Command{
-	Use:   "connect",
-	Short: "Test and verify your server SSH connection",
-	RunE:  runConnect,
+	Use:     "connect",
+	Short:   "Test and verify your server SSH connection",
+	Example: `  ship connect   # check the SSH connection and host key`,
+	RunE:    runConnect,
 }
 
 func runConnect(cmd *cobra.Command, args []string) error {

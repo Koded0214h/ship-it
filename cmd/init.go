@@ -19,9 +19,10 @@ import (
 )
 
 var initCmd = &cobra.Command{
-	Use:   "init",
-	Short: "Initialize Ship in your project",
-	RunE:  runInit,
+	Use:     "init",
+	Short:   "Initialize Ship in your project",
+	Example: `  ship init      # detect your project and pick a server`,
+	RunE:    runInit,
 }
 
 func runInit(cmd *cobra.Command, args []string) error {
