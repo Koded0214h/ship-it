@@ -41,6 +41,10 @@ is built while the current containers keep running. HTTPS is not supported yet.
 With --yes nothing is asked: your own Dockerfile is kept, app.port is used, and
 a failed AI plan stops the deploy. An unknown server is still refused, so run
 'ship connect' once first.`,
+	Example: `  ship deploy                  # deploy
+  ship deploy --dry-run        # see the plan and files without touching the server
+  ship deploy --no-ai          # use the built-in templates even if a provider is configured
+  ship deploy --yes --describe # flask app with Postgres`,
 	RunE: runDeploy,
 }
 
