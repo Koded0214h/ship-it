@@ -7,6 +7,9 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- The nginx, postgres and redis containers are now named `<app>-nginx`, `<app>-postgres` and `<app>-redis`, and deploy renames any `container_name` in a plan the same way, so two apps on one server no longer collide on container names.
+
 ## [0.2.0] - 2026-11-29
 
 **Upgrade from 0.1.0.** 0.1.0 can remove unrelated containers and overwrite production secrets.
