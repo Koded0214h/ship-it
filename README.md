@@ -14,6 +14,10 @@ ship deploy --dry-run  # see the exact files Ship would use
 ship deploy            # build and start it on your VPS
 ```
 
+![Ship connecting to a VPS, deploying a Flask app with the built-in templates, and the app answering](docs/assets/demo.gif)
+
+<sub>A real `ship deploy --no-ai` of [`examples/python-flask`](examples/python-flask) (long build pauses shortened, server IP masked).</sub>
+
 Tested on an [InterServer](https://www.interserver.net/) VPS.
 
 > **Early software.** Ship is young: use a server dedicated to your app. **If you used `v0.1.0`, upgrade now.** It could remove unrelated containers and uploaded your local `.env` to the server. Delete any `.env` left in `~/ship/<app>` on the server and rotate the secrets in it. Check your version with `ship --version`.
