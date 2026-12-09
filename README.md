@@ -20,7 +20,7 @@ ship deploy            # build and start it on your VPS
 
 Tested on an [InterServer](https://www.interserver.net/) VPS.
 
-> **Early software.** Ship is young: use a server dedicated to your app. **If you used `v0.1.0`, upgrade now.** It could remove unrelated containers and uploaded your local `.env` to the server. Delete any `.env` left in `~/ship/<app>` on the server and rotate the secrets in it. Check your version with `ship --version`.
+> **Early software.** Ship is young: use a server dedicated to your app. **If you used `v0.1.0`, upgrade now.** It could remove unrelated containers and uploaded your local `.env` to the server. Delete any `.env` left in `~/ship/<app>` on the server and rotate the secrets in it. Check your version with `ship --version`. See the [v0.1.0 upgrade guide](docs/upgrading.md) for the full checklist.
 
 **Not supported yet:** HTTPS, CI/CD generation, installing Docker for you, rollbacks, and more than one app per server.
 
