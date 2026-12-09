@@ -141,6 +141,8 @@ go install github.com/Koded0214h/ship@latest
 
 > Already installed? `brew upgrade ship`, or run the install script again, then check `ship --version`.
 
+For uninstall instructions, see [Getting Started](docs/getting-started.md#uninstall).
+
 ---
 
 ## Quick start
