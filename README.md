@@ -147,6 +147,8 @@ For uninstall instructions, see [Getting Started](docs/getting-started.md#uninst
 
 ## Quick start
 
+For tab completion, see [Shell completion](docs/getting-started.md#shell-completion).
+
 ```bash
 ship init              # detect your project, choose a server, SSH key and (optionally) an AI provider
 ship connect           # check the SSH connection and host key

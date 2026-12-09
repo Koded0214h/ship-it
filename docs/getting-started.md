@@ -4,6 +4,68 @@
 
 See the main [README](../README.md#installation) for installation options.
 
+## Shell completion
+
+Run `ship completion <shell> --help` to see the options for your shell.
+
+### Bash
+
+Install your system's `bash-completion` package first. For the current session:
+
+```bash
+source <(ship completion bash)
+```
+
+To load on demand in new Bash sessions using `bash-completion`:
+
+```bash
+completion_dir="${BASH_COMPLETION_USER_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion}/completions"
+mkdir -p "$completion_dir"
+ship completion bash > "$completion_dir/ship"
+```
+
+On macOS, if you use Homebrew's `bash-completion`, you can instead write the script to its completion directory:
+
+```bash
+ship completion bash > "$(brew --prefix)/etc/bash_completion.d/ship"
+```
+
+Follow Homebrew's setup instructions to load `bash-completion` in new shells.
+
+### Zsh
+
+For the current session, initialize completion if needed, then load Ship's script:
+
+```zsh
+autoload -Uz compinit; compinit  # Skip if your shell already runs compinit.
+source <(ship completion zsh)
+```
+
+For new sessions, save the script as `_ship` in a directory on `$fpath`:
+
+```zsh
+mkdir -p "$HOME/.zsh/completions"
+ship completion zsh > "$HOME/.zsh/completions/_ship"
+```
+
+Add `fpath=("$HOME/.zsh/completions" $fpath)` to `~/.zshrc` before `compinit`, then start a new shell.
+
+### Fish
+
+```fish
+set -q XDG_CONFIG_HOME; or set -l XDG_CONFIG_HOME $HOME/.config
+mkdir -p "$XDG_CONFIG_HOME/fish/completions"
+ship completion fish > "$XDG_CONFIG_HOME/fish/completions/ship.fish"
+```
+
+### PowerShell
+
+Run this in your session, or add it to your PowerShell profile to load it on startup:
+
+```powershell
+ship completion powershell | Out-String | Invoke-Expression
+```
+
 ## Before you start
 
 New to VPSes? Follow [Preparing a fresh Ubuntu VPS](preparing-a-server.md) first, then come back here.
