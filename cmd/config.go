@@ -14,9 +14,10 @@ import (
 )
 
 var configCmd = &cobra.Command{
-	Use:   "config",
-	Short: "View and edit Ship settings",
-	RunE:  runConfig,
+	Use:     "config",
+	Short:   "View and edit Ship settings",
+	Example: `  ship config    # edit ship settings`,
+	RunE:    runConfig,
 }
 
 func runConfig(cmd *cobra.Command, args []string) error {
