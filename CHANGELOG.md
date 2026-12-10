@@ -8,7 +8,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
-- The nginx, postgres and redis containers are now named `<app>-nginx`, `<app>-postgres` and `<app>-redis`, and deploy renames any `container_name` in a plan the same way, so two apps on one server no longer collide on container names.
+- The nginx, postgres and redis containers are now named `<app>-nginx`, `<app>-postgres` and `<app>-redis`, and deploy renames any `container_name` in a plan the same way, so two apps on one server no longer collide on container names. The second app still needs its own `app.public_port`, because both would otherwise publish host port 80.
 
 ## [0.2.0] - 2026-11-29
 
