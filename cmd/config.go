@@ -29,20 +29,19 @@ func runConfig(cmd *cobra.Command, args []string) error {
 	fmt.Println()
 
 	var section string
-	sectionForm := huh.NewForm(
+	if err := ui.RunForm(
 		huh.NewGroup(
 			huh.NewSelect[string]().
 				Title("What do you want to update?").
-				Options(
+				Options(ui.CurrentFirst(section, []huh.Option[string]{
 					huh.NewOption("AI provider & API key", "ai"),
 					huh.NewOption("App settings (name, domain, port)", "app"),
 					huh.NewOption("Server settings (host, user, SSH key)", "server"),
 					huh.NewOption("Nothing — just viewing", "none"),
-				).
+				})...).
 				Value(&section),
 		),
-	)
-	if err := sectionForm.Run(); err != nil {
+	); err != nil {
 		return err
 	}
 
@@ -73,16 +72,16 @@ func runConfig(cmd *cobra.Command, args []string) error {
 
 func editAI(cfg *config.Config) error {
 	provider, model, newKey := cfg.AI.Provider, cfg.AI.Model, ""
-	err := huh.NewForm(
+	err := ui.RunForm(
 		huh.NewGroup(
 			huh.NewSelect[string]().
 				Title("AI provider").
-				Options(
+				Options(ui.CurrentFirst(provider, []huh.Option[string]{
 					huh.NewOption("Claude (Anthropic)", "anthropic"),
 					huh.NewOption("OpenAI", "openai"),
 					huh.NewOption("Google Gemini", "gemini"),
 					huh.NewOption("None — deploy without AI", ""),
-				).
+				})...).
 				Value(&provider),
 			huh.NewInput().
 				Title("API key").
@@ -95,7 +94,7 @@ func editAI(cfg *config.Config) error {
 				Placeholder("e.g. claude-sonnet-4-6 / gpt-4o / gemini-2.5-flash").
 				Value(&model),
 		),
-	).Run()
+	)
 	if err != nil {
 		return err
 	}
@@ -127,7 +126,7 @@ func applyAI(cfg *config.Config, provider, newKey, model string) error {
 func editApp(cfg *config.Config) error {
 	portStr := strconv.Itoa(cfg.App.Port)
 	publicStr := strconv.Itoa(cfg.App.PublicPort)
-	err := huh.NewForm(
+	err := ui.RunForm(
 		huh.NewGroup(
 			huh.NewInput().
 				Title("App name").
@@ -148,7 +147,7 @@ func editApp(cfg *config.Config) error {
 				Value(&publicStr).
 				Validate(validPort(0)),
 		),
-	).Run()
+	)
 	if err != nil {
 		return err
 	}
@@ -159,7 +158,7 @@ func editApp(cfg *config.Config) error {
 
 func editServer(cfg *config.Config) error {
 	portStr := strconv.Itoa(cfg.Server.Port)
-	err := huh.NewForm(
+	err := ui.RunForm(
 		huh.NewGroup(
 			huh.NewInput().
 				Title("Server host").
@@ -177,7 +176,7 @@ func editServer(cfg *config.Config) error {
 				Value(&portStr).
 				Validate(validPort(1)),
 		),
-	).Run()
+	)
 	if err != nil {
 		return err
 	}
@@ -196,7 +195,7 @@ func validPort(min int) func(string) error {
 
 func printCurrentConfig(cfg *config.Config) {
 	label := lipgloss.NewStyle().Foreground(ui.Muted).Width(14)
-	value := lipgloss.NewStyle().Foreground(ui.White)
+	value := lipgloss.NewStyle()
 	masked := func(s string) string {
 		if len(s) <= 8 {
 			return "••••••••"
@@ -204,7 +203,7 @@ func printCurrentConfig(cfg *config.Config) {
 		return s[:4] + "••••••••" + s[len(s)-4:]
 	}
 
-	fmt.Println(ui.BrandStyle.Render("Current config") + ui.MutedStyle.Render("  (.ship/config.yaml)"))
+	fmt.Println(ui.Heading("Current config", ".ship/config.yaml"))
 	fmt.Println()
 
 	fmt.Println(ui.BoldStyle.Render("  App"))

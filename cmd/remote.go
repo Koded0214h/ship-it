@@ -6,6 +6,7 @@ import (
 
 	"github.com/Koded0214h/ship/internal/config"
 	sshclient "github.com/Koded0214h/ship/internal/ssh"
+	"github.com/Koded0214h/ship/internal/ui"
 	"github.com/charmbracelet/huh"
 )
 
@@ -45,25 +46,31 @@ func connectWith(cfg *config.Config, interactive bool) (*sshclient.Client, error
 	}
 	if interactive {
 		options.ConfirmHostKey = func(host, keyType, fingerprint string) (bool, error) {
-			return askYesNo("Trust this server?",
-				fmt.Sprintf("First connection to %s.\n%s fingerprint: %s\nCompare it with your VPS provider's console, or run on the server:\n  ssh-keygen -lf /etc/ssh/ssh_host_%s_key.pub",
-					host, keyType, fingerprint, hostKeyFile(keyType)))
+			return ui.Ask(ui.Question{
+				Title: "Trust this server?",
+				Description: fmt.Sprintf("First connection to %s.\n%s fingerprint: %s\nCompare it with your VPS provider's console, or run on the server:\n  ssh-keygen -lf /etc/ssh/ssh_host_%s_key.pub",
+					host, keyType, fingerprint, hostKeyFile(keyType)),
+				Yes: "Yes, trust it and connect",
+				No:  "No, don't connect",
+			})
 		}
 		options.Passphrase = func(path string) (string, error) {
 			if secret, ok := passphrases[path]; ok {
 				return secret, nil
 			}
 			var secret string
-			err := huh.NewForm(huh.NewGroup(
+			err := ui.RunForm(huh.NewGroup(
 				huh.NewInput().Title("Passphrase for " + path).EchoMode(huh.EchoModePassword).Value(&secret),
-			)).Run()
+			))
 			if err == nil {
 				passphrases[path] = secret
 			}
 			return secret, err
 		}
 	}
-	return sshclient.Connect(options)
+	return ui.Spin("Connecting to "+cfg.Server.Host, func() (*sshclient.Client, error) {
+		return sshclient.Connect(options)
+	})
 }
 
 func hostKeyFile(keyType string) string {

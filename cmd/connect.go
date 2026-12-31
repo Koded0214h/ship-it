@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 
+	sshclient "github.com/Koded0214h/ship/internal/ssh"
 	"github.com/Koded0214h/ship/internal/ui"
 	"github.com/spf13/cobra"
 )
@@ -19,25 +20,24 @@ func runConnect(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	fmt.Printf("Connecting to %s@%s...\n", cfg.Server.User, cfg.Server.Host)
-
 	client, err := connect(cfg)
 	if err != nil {
 		return fmt.Errorf("connection failed: %w", err)
 	}
 	defer client.Close()
 
-	fmt.Println(ui.SuccessStyle.Render("✓ Connected successfully!"))
-	fmt.Println()
-
-	info := client.GetServerInfo(cmd.Context())
-	fmt.Println(ui.BoldStyle.Render("Server information:"))
-	fmt.Printf("  OS:      %s\n", info.OS)
-	fmt.Printf("  Arch:    %s\n", info.Arch)
-	fmt.Printf("  Disk:    %s\n", info.Disk)
-	fmt.Printf("  Memory:  %s\n", info.Memory)
-	fmt.Printf("  Docker:  %s\n", ui.Check(info.Docker))
-	fmt.Printf("  Compose: %s\n", ui.Check(info.Compose))
+	info, _ := ui.Spin("Looking around", func() (sshclient.ServerInfo, error) {
+		return client.GetServerInfo(cmd.Context()), nil
+	})
+	fmt.Println(ui.Heading("Connected", cfg.Server.User+"@"+cfg.Server.Host))
+	fmt.Println(ui.Detail(ui.Rows(
+		[2]string{"OS", sanitize(info.OS)},
+		[2]string{"Arch", sanitize(info.Arch)},
+		[2]string{"Disk", sanitize(info.Disk)},
+		[2]string{"Memory", sanitize(info.Memory)},
+		[2]string{"Docker", ui.Check(info.Docker)},
+		[2]string{"Compose", ui.Check(info.Compose)},
+	)))
 
 	if !info.Docker || !info.Compose {
 		fmt.Println()

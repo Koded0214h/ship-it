@@ -25,11 +25,16 @@ var initCmd = &cobra.Command{
 }
 
 func runInit(cmd *cobra.Command, args []string) error {
-	fmt.Println(ui.BrandStyle.Render("Initializing Ship..."))
+	fmt.Println(ui.Heading("Setting up Ship", "a few questions about your app and server"))
 	fmt.Println()
 
 	if _, err := os.Stat(".ship/config.yaml"); err == nil {
-		ok, err := askYesNo("Replace the existing config?", ".ship/config.yaml already exists here.")
+		ok, err := ui.Ask(ui.Question{
+			Title:       "Replace the existing config?",
+			Description: ".ship/config.yaml already exists here.",
+			Yes:         "Yes, start over",
+			No:          "No, keep it",
+		})
 		if err != nil {
 			return err
 		}
@@ -45,7 +50,7 @@ func runInit(cmd *cobra.Command, args []string) error {
 	var aiProvider string
 
 	// Step 1: App + server details
-	step1 := huh.NewForm(
+	if err := ui.RunForm(
 		huh.NewGroup(
 			huh.NewInput().
 				Title("App name").
@@ -73,8 +78,7 @@ func runInit(cmd *cobra.Command, args []string) error {
 				Value(&cfg.Server.Host).
 				Validate(config.ValidateHost),
 		),
-	)
-	if err := step1.Run(); err != nil {
+	); err != nil {
 		return err
 	}
 
@@ -83,14 +87,13 @@ func runInit(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	userForm := huh.NewForm(huh.NewGroup(
+	if err := ui.RunForm(huh.NewGroup(
 		huh.NewInput().
 			Title("SSH user").
 			Placeholder("ubuntu").
 			Value(&cfg.Server.User).
 			Validate(config.ValidateUser),
-	))
-	if err := userForm.Run(); err != nil {
+	)); err != nil {
 		return err
 	}
 
@@ -102,26 +105,25 @@ func runInit(cmd *cobra.Command, args []string) error {
 	cfg.Server.KeyPath = keyPath
 
 	// Step 3: AI provider + key
-	step3 := huh.NewForm(
+	if err := ui.RunForm(
 		huh.NewGroup(
 			huh.NewSelect[string]().
 				Title("AI provider").
 				Description("Which AI provider should generate your deployment plans? Skip if you don't have a key — Ship falls back to built-in templates.").
-				Options(
+				Options(ui.CurrentFirst(aiProvider, []huh.Option[string]{
 					huh.NewOption("Claude (Anthropic)", "anthropic"),
 					huh.NewOption("OpenAI", "openai"),
 					huh.NewOption("Google Gemini", "gemini"),
 					huh.NewOption("Skip — deploy without AI", ""),
-				).
+				})...).
 				Value(&aiProvider),
 		),
-	)
-	if err := step3.Run(); err != nil {
+	); err != nil {
 		return err
 	}
 
 	if aiProvider != "" {
-		keyForm := huh.NewForm(
+		if err := ui.RunForm(
 			huh.NewGroup(
 				huh.NewInput().
 					Title("AI API key").
@@ -135,8 +137,7 @@ func runInit(cmd *cobra.Command, args []string) error {
 						return nil
 					}),
 			),
-		)
-		if err := keyForm.Run(); err != nil {
+		); err != nil {
 			return err
 		}
 		cfg.AI.Provider = aiProvider
@@ -156,9 +157,13 @@ func runInit(cmd *cobra.Command, args []string) error {
 	}
 
 	fmt.Println()
-	fmt.Println(ui.SuccessStyle.Render("✓ Ship initialized!"))
-	fmt.Println(ui.MutedStyle.Render("  Config saved to .ship/config.yaml"))
-	fmt.Println(ui.MutedStyle.Render("  Run 'ship connect' to test your server connection."))
+	fmt.Println(ui.BesideTug(ui.Happy, strings.Join([]string{
+		ui.SuccessStyle.Bold(true).Render("Ship initialized!"),
+		cfg.App.Name + ui.MutedStyle.Render(" → ") + cfg.Server.User + "@" + cfg.Server.Host,
+		"",
+		ui.MutedStyle.Render("Config saved to .ship/config.yaml"),
+		ui.MutedStyle.Render("Run 'ship connect' to test your server connection."),
+	}, "\n")))
 	return nil
 }
 
@@ -172,8 +177,12 @@ func useSSHAlias(ctx context.Context, cfg *config.Config) (string, error) {
 	if host.Proxied {
 		fmt.Println(ui.WarningStyle.Render("⚠ This alias uses a jump host or proxy command, which Ship does not support."))
 	}
-	use, err := askYesNo(fmt.Sprintf("Use the SSH config entry %q?", cfg.Server.Host),
-		fmt.Sprintf("host %s, user %s, port %d. Ship saves these values, not the alias.", host.HostName, host.User, host.Port))
+	use, err := ui.Ask(ui.Question{
+		Title:       fmt.Sprintf("Use the SSH config entry %q?", cfg.Server.Host),
+		Description: fmt.Sprintf("host %s, user %s, port %d. Ship saves these values, not the alias.", host.HostName, host.User, host.Port),
+		Yes:         "Yes, use these details",
+		No:          "No, I'll enter them myself",
+	})
 	if err != nil || !use {
 		return "", err
 	}
@@ -208,16 +217,15 @@ func resolveSSHKey(suggested string) (string, error) {
 	opts = append(opts, huh.NewOption("Enter a path to another key", typeOption))
 
 	choice := suggested
-	form := huh.NewForm(
+	if err := ui.RunForm(
 		huh.NewGroup(
 			huh.NewSelect[string]().
 				Title("SSH key").
 				Description("Which key should Ship use to connect to your server?").
-				Options(opts...).
+				Options(ui.CurrentFirst(choice, opts)...).
 				Value(&choice),
 		),
-	)
-	if err := form.Run(); err != nil {
+	); err != nil {
 		return "", err
 	}
 
@@ -232,12 +240,12 @@ func resolveSSHKey(suggested string) (string, error) {
 
 func askKeyPath() (string, error) {
 	var path string
-	err := huh.NewForm(huh.NewGroup(
+	err := ui.RunForm(huh.NewGroup(
 		huh.NewInput().
 			Title("Path to your private SSH key").
 			Value(&path).
 			Validate(validKeyPath),
-	)).Run()
+	))
 	return path, err
 }
 
@@ -262,7 +270,7 @@ func generateKey() (string, error) {
 	}
 
 	fmt.Println()
-	fmt.Printf("  %s Key saved to %s\n", ui.CheckMark, ui.BoldStyle.Render(info.PrivatePath))
+	fmt.Printf("  %s Key saved to %s\n", ui.Check(true), ui.BoldStyle.Render(info.PrivatePath))
 	fmt.Println()
 
 	addCmd := fmt.Sprintf(`echo "%s" >> ~/.ssh/authorized_keys`, info.PublicKey)
@@ -277,17 +285,14 @@ func generateKey() (string, error) {
 	fmt.Println(cmdBox)
 	fmt.Println()
 
-	// Pause so user can read the instructions
-	var ready bool
-	confirm := huh.NewForm(
-		huh.NewGroup(
-			huh.NewConfirm().
-				Title("Have you added the key to your server?").
-				Description("Ship needs this key to connect. You can always re-run 'ship connect' to verify.").
-				Value(&ready),
-		),
-	)
-	if err := confirm.Run(); err != nil {
+	// Pause so user can read the instructions. Either answer continues.
+	if _, err := ui.Ask(ui.Question{
+		Title:       "Have you added the key to your server?",
+		Description: "Ship needs this key to connect. Run 'ship connect' at any time to check it.",
+		Yes:         "Yes, it's added",
+		No:          "Not yet, I'll add it later",
+		Default:     true,
+	}); err != nil {
 		return "", err
 	}
 

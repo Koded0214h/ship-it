@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/Koded0214h/ship/internal/config"
@@ -54,5 +55,17 @@ func TestValidKeyPath(t *testing.T) {
 		if validKeyPath(bad) == nil {
 			t.Errorf("accepted %s", bad)
 		}
+	}
+}
+
+func TestContainerTable(t *testing.T) {
+	got := containerTable("not a row\napp\trunning\tUp 2 minutes\t\nworker\texited\tExited (1)")
+	for _, want := range []string{"app     ✓ Up 2 minutes", "worker  ✗ Exited (1)"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in:\n%s", want, got)
+		}
+	}
+	if got := containerTable("\n"); !strings.Contains(got, "no containers yet") {
+		t.Errorf("got %q", got)
 	}
 }

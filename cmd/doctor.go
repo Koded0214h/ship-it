@@ -28,19 +28,18 @@ const minFreeDiskKB = 2 * 1024 * 1024
 
 func runDoctor(cmd *cobra.Command, args []string) error {
 	ctx := cmd.Context()
-	fmt.Println(ui.BrandStyle.Render("Running Ship diagnostics..."))
-	fmt.Println()
+	fmt.Println(ui.Heading("Ship doctor", "checking your setup"))
 
 	allOk := true
 	check := func(name string, fn func() (string, error)) bool {
-		detail, err := fn()
+		detail, err := ui.Spin(name, fn)
 		if err != nil {
-			fmt.Printf("  %s %s\n", ui.CrossMark, name)
-			fmt.Printf("     %s\n", ui.ErrorStyle.Render(sanitize(err.Error())))
+			fmt.Printf("  %s %s\n", ui.Check(false), name)
+			fmt.Println("  " + strings.ReplaceAll(ui.Detail(ui.ErrorStyle.Render(ui.Wrap(sanitize(err.Error())))), "\n", "\n  "))
 			allOk = false
 			return false
 		}
-		line := fmt.Sprintf("  %s %s", ui.CheckMark, name)
+		line := fmt.Sprintf("  %s %s", ui.Check(true), name)
 		if detail != "" {
 			line += ui.MutedStyle.Render("  " + sanitize(detail))
 		}
