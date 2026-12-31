@@ -16,7 +16,7 @@ import (
 var configCmd = &cobra.Command{
 	Use:     "config",
 	Short:   "View and edit Ship settings",
-	Example: `  ship config    # edit ship settings`,
+	Example: `  ship config    # view and edit Ship's settings`,
 	RunE:    runConfig,
 }
 
