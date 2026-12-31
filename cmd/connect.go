@@ -26,7 +26,7 @@ func runConnect(cmd *cobra.Command, args []string) error {
 	}
 	defer client.Close()
 
-	info, _ := ui.Spin("Reading server details", func() (sshclient.ServerInfo, error) {
+	info, _ := ui.Spin("Looking around", func() (sshclient.ServerInfo, error) {
 		return client.GetServerInfo(cmd.Context()), nil
 	})
 	fmt.Println(ui.Heading("Connected", cfg.Server.User+"@"+cfg.Server.Host))

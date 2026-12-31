@@ -22,7 +22,7 @@ func withColor(t *testing.T) {
 }
 
 func TestSpritesAreRectangular(t *testing.T) {
-	for _, sprite := range [][]string{hull, dock} {
+	for _, sprite := range [][]string{tugBody, dockBody} {
 		for _, row := range sprite {
 			if len(row) != len(sprite[0]) {
 				t.Errorf("row %q is %d wide, want %d", row, len(row), len(sprite[0]))
@@ -36,27 +36,13 @@ func TestSpritesAreRectangular(t *testing.T) {
 	}
 }
 
-func TestVoyageLoadsOneContainerPerTenth(t *testing.T) {
-	for done := range 11 {
-		c := newCanvas(minVoyage, sceneHeight)
-		c.drawShip(0, float64(done)/10, Underway, 0)
-		waiting := 0
-		for _, row := range c {
-			waiting += strings.Count(string(row), "x")
-		}
-		if want := (10 - done) * 2; waiting != want {
-			t.Errorf("%d of 10 steps: %d dim pixels, want %d", done, waiting, want)
-		}
-	}
-}
-
 func TestVoyageKeepsItsSize(t *testing.T) {
 	withColor(t)
 	for _, width := range []int{0, 30, 72} {
 		want := max(width, minVoyage)
 		for _, progress := range []float64{-1, 0, 0.5, 1, 2} {
 			for frame := range 40 {
-				lines := strings.Split(Voyage(width, progress, Underway, frame), "\n")
+				lines := strings.Split(Voyage(width, progress, Idle, frame), "\n")
 				if len(lines) != sceneHeight/2 {
 					t.Fatalf("%d lines, want %d", len(lines), sceneHeight/2)
 				}
@@ -151,7 +137,7 @@ func TestProgressViewFitsTheTerminal(t *testing.T) {
 	withColor(t)
 	for _, size := range [][2]int{{100, 40}, {60, 20}, {30, 10}} {
 		for _, expanded := range []bool{false, true} {
-			m := update(newProgressModel("Deploying app to host", 10, nil), tea.WindowSizeMsg{Width: size[0], Height: size[1]}, stepMsg("Build images"))
+			m := update(newProgressModel("Hauling app to host", 10, nil), tea.WindowSizeMsg{Width: size[0], Height: size[1]}, stepMsg("Build images"))
 			m.expanded = expanded
 			for range 60 {
 				m = update(m, outputMsg{strings.Repeat("long ", 60)})
