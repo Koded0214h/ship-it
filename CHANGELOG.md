@@ -7,7 +7,16 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Meet Tug, Ship's tugboat mascot. `ship` on its own now shows a welcome screen with the next command to run.
+- `ship deploy` shows its steps live, with timings and the end of the build output. Ctrl+O shows more output, Ctrl+C stops cleanly, and a second Ctrl+C leaves at once.
+
+### Changed
+- Every command and prompt has a new look, and adapts to light and dark terminals. When output is piped or runs in CI, Ship still prints plain lines.
+- `ship status` marks which containers are running.
+
 ### Fixed
+- `ship init` showed only "Skip" when asking for an AI provider; Claude, OpenAI and Gemini were scrolled out of view.
 - The nginx, postgres and redis containers are now named `<app>-nginx`, `<app>-postgres` and `<app>-redis`, and deploy renames any `container_name` in a plan the same way, so two apps on one server no longer collide on container names. The second app still needs its own `app.public_port`, because both would otherwise publish host port 80.
 
 ## [0.2.0] - 2026-11-29

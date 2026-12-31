@@ -7,9 +7,9 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/Koded0214h/ship/internal/ai"
 	"github.com/Koded0214h/ship/internal/config"
@@ -59,7 +59,6 @@ func runDeploy(cmd *cobra.Command, args []string) error {
 	}
 
 	// Step 1: Detect project
-	fmt.Println(ui.BrandStyle.Render("Analyzing project..."))
 	info, err := detector.Detect(root)
 	if err != nil {
 		return fmt.Errorf("project detection: %w", err)
@@ -70,7 +69,6 @@ func runDeploy(cmd *cobra.Command, args []string) error {
 	printProjectSummary(info)
 
 	// Step 2: Build the plan — from templates, or from the configured AI provider.
-	fmt.Println()
 	var plan *ai.DeploymentPlan
 	fromTemplate := noAI || cfg.AI.APIKey == ""
 	if !fromTemplate {
@@ -155,8 +153,7 @@ func runDeploy(cmd *cobra.Command, args []string) error {
 	}
 
 	// Step 5: Connect and deploy
-	fmt.Println()
-	fmt.Println(ui.BrandStyle.Render("Deploying to " + cfg.Server.Host + "..."))
+	fmt.Println(ui.Heading("Deploying to "+cfg.Server.Host, ""))
 
 	client, err := connectWith(cfg, !assumeYes)
 	if err != nil {
@@ -165,38 +162,95 @@ func runDeploy(cmd *cobra.Command, args []string) error {
 	defer client.Close()
 
 	executor := deploy.New(client, cfg, plan, root, info.Port)
-	executor.Out = os.Stdout
-	results := executor.Run(ctx, func(name string) {
-		fmt.Printf("  %s %s\n", ui.Arrow, name)
-	})
+	start := time.Now()
+	if ui.Interactive() {
+		err = runLive(ctx, cfg, executor)
+	} else {
+		err = runPlain(ctx, executor)
+	}
 
 	// Step 6: Results
 	fmt.Println()
-	var failure error
-	for _, r := range results {
-		if r.Success {
-			fmt.Printf("  %s %s\n", ui.CheckMark, r.Name)
-		} else {
-			fmt.Printf("  %s %s: %v\n", ui.CrossMark, r.Name, r.Err)
-			failure = fmt.Errorf("deployment failed at step %q", r.Name)
+	if err != nil {
+		hint := "Run 'ship logs' for container output or 'ship doctor' to check the server."
+		if ui.Interactive() {
+			hint = "ship logs           container output\nship logs --build   the full build output\nship doctor         check the server"
 		}
-	}
-
-	fmt.Println()
-	if failure != nil {
-		fmt.Println(ui.MutedStyle.Render("  Run 'ship logs' for container output or 'ship doctor' to check the server."))
-		return failure
+		fmt.Println(ui.BesideTug(ui.Sad, ui.MutedStyle.Render(hint)))
+		fmt.Println()
+		return err
 	}
 	host := cfg.Server.Host
 	if plan.Domain != "" {
 		host = plan.Domain
 	}
-	fmt.Println(ui.SuccessStyle.Render("✓ Deployed successfully!"))
 	if port := cfg.App.ListenPort(); port != 80 {
 		host = fmt.Sprintf("%s:%d", host, port)
 	}
-	fmt.Println(ui.BrandStyle.Render("  http://" + host))
+	if !ui.Interactive() {
+		fmt.Println("✓ Deployed successfully!")
+		fmt.Println("  http://" + host)
+		return nil
+	}
+	fmt.Println(ui.BesideTug(ui.Happy, strings.Join([]string{
+		ui.SuccessStyle.Bold(true).Render("Deployed successfully!") + ui.MutedStyle.Render("  "+ui.Elapsed(time.Since(start))),
+		ui.BrandStyle.Render("http://" + host),
+		"",
+		ui.MutedStyle.Render("ship logs     follow the output"),
+		ui.MutedStyle.Render("ship status   see the containers"),
+	}, "\n")))
 	return nil
+}
+
+// runLive shows the steps in a view that updates in place.
+func runLive(ctx context.Context, cfg *config.Config, executor *deploy.Executor) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	progress := &ui.Progress{
+		Title:  "Hauling " + cfg.App.Name + " to " + cfg.Server.Host,
+		Steps:  len(executor.StepNames()),
+		Cancel: cancel,
+	}
+	executor.Out = progress
+	executor.Notice = progress.Notice
+
+	var failure error // written before Run returns, unless the user walked away
+	err := progress.Run(func() error {
+		results := executor.Run(ctx, progress.Step)
+		last := results[len(results)-1]
+		if last.Success {
+			return nil
+		}
+		if ctx.Err() != nil {
+			failure = fmt.Errorf("deploy stopped at step %q", last.Name)
+			return errors.New("stopped before it finished")
+		}
+		failure = fmt.Errorf("deployment failed at step %q", last.Name)
+		return last.Err
+	})
+	if err == nil || errors.Is(err, ui.ErrAborted) || failure == nil {
+		return err
+	}
+	return failure
+}
+
+// runPlain prints one line at a time, for pipes and CI.
+func runPlain(ctx context.Context, executor *deploy.Executor) error {
+	executor.Out = os.Stdout
+	results := executor.Run(ctx, func(name string) {
+		fmt.Printf("  %s %s\n", ui.Arrow(), name)
+	})
+	fmt.Println()
+	var failure error
+	for _, r := range results {
+		if r.Success {
+			fmt.Printf("  %s %s\n", ui.Check(true), r.Name)
+		} else {
+			fmt.Printf("  %s %s: %v\n", ui.Check(false), r.Name, r.Err)
+			failure = fmt.Errorf("deployment failed at step %q", r.Name)
+		}
+	}
+	return failure
 }
 
 // resolvePort makes app.port authoritative, asking when it disagrees with what
@@ -210,16 +264,16 @@ func resolvePort(cfg *config.Config, info *detector.ProjectInfo) error {
 		return nil
 	}
 	port := cfg.App.Port
-	err := huh.NewForm(huh.NewGroup(
+	err := ui.RunForm(huh.NewGroup(
 		huh.NewSelect[int]().
 			Title("Which port does your app listen on?").
 			Description("Your config and the detected framework default disagree. Change app.port with 'ship config'.").
-			Options(
+			Options(ui.CurrentFirst(port, []huh.Option[int]{
 				huh.NewOption(fmt.Sprintf("%d — from .ship/config.yaml", cfg.App.Port), cfg.App.Port),
 				huh.NewOption(fmt.Sprintf("%d — usual port for %s", info.Port, info.Framework), info.Port),
-			).
+			})...).
 			Value(&port),
-	)).Run()
+	))
 	if err != nil {
 		return err
 	}
@@ -243,8 +297,8 @@ func aiPlan(ctx context.Context, cfg *config.Config, info *detector.ProjectInfo,
 	if userPrompt == "" && assumeYes {
 		return nil, errors.New("--yes with an AI provider needs --describe (or use --no-ai)")
 	}
-	promptForm := huh.NewForm(
-		huh.NewGroup(
+	if userPrompt == "" {
+		err := ui.RunForm(huh.NewGroup(
 			huh.NewText().
 				Title("Describe your deployment").
 				Description("This text and your project's language, framework, port, services and manifest file names are sent to " + provider.Name() + ". Don't include secrets.").
@@ -256,20 +310,19 @@ func aiPlan(ctx context.Context, cfg *config.Config, info *detector.ProjectInfo,
 					}
 					return nil
 				}),
-		),
-	)
-	if userPrompt == "" {
-		if err := promptForm.Run(); err != nil {
+		))
+		if err != nil {
 			return nil, err
 		}
 	}
 
-	fmt.Println()
 	ctx, cancel := context.WithTimeout(ctx, aiTimeout)
 	defer cancel()
-	plan, err := runWithSpinner("Generating deployment plan", func() (*ai.DeploymentPlan, error) {
+	start := time.Now()
+	plan, err := ui.Spin("Charting a course with "+provider.Name(), func() (*ai.DeploymentPlan, error) {
 		return provider.GenerateDeploymentPlan(ctx, info, userPrompt)
 	})
+	fmt.Printf("\n  %s Generate deployment plan%s\n", ui.Check(err == nil), ui.MutedStyle.Render("  "+ui.Elapsed(time.Since(start))))
 	if err != nil {
 		return nil, err
 	}
@@ -289,12 +342,12 @@ func chooseDockerfile(plan *ai.DeploymentPlan, root string) error {
 		return nil
 	}
 	keep := true
-	err := huh.NewForm(huh.NewGroup(
-		huh.NewConfirm().
+	err := ui.RunForm(huh.NewGroup(
+		ui.Confirm().
 			Title("Use your existing Dockerfile?").
 			Description("No replaces it on the server with a generated one. Your local file is not changed.").
 			Value(&keep),
-	)).Run()
+	))
 	if err != nil {
 		return err
 	}
@@ -306,9 +359,9 @@ func chooseDockerfile(plan *ai.DeploymentPlan, root string) error {
 
 func askYesNo(title, description string) (bool, error) {
 	var yes bool // defaults to No
-	err := huh.NewForm(huh.NewGroup(
-		huh.NewConfirm().Title(title).Description(description).Value(&yes),
-	)).Run()
+	err := ui.RunForm(huh.NewGroup(
+		ui.Confirm().Title(title).Description(description).Value(&yes),
+	))
 	return yes, err
 }
 
@@ -317,7 +370,7 @@ func deterministicPlan(info *detector.ProjectInfo, cfg *config.Config) (*ai.Depl
 	if assumeYes || dryRun {
 		return generator.BuildPlan(info, cfg.App.Name, domain), nil
 	}
-	form := huh.NewForm(
+	if err := ui.RunForm(
 		huh.NewGroup(
 			huh.NewInput().
 				Title("Domain (optional)").
@@ -331,8 +384,7 @@ func deterministicPlan(info *detector.ProjectInfo, cfg *config.Config) (*ai.Depl
 					return config.ValidateDomain(s)
 				}),
 		),
-	)
-	if err := form.Run(); err != nil {
+	); err != nil {
 		return nil, err
 	}
 	return generator.BuildPlan(info, cfg.App.Name, domain), nil
@@ -340,14 +392,13 @@ func deterministicPlan(info *detector.ProjectInfo, cfg *config.Config) (*ai.Depl
 
 func printProjectSummary(info *detector.ProjectInfo) {
 	fmt.Println()
-	fmt.Println(ui.BoxStyle.Render(fmt.Sprintf(
-		"%s\n\nLanguage:   %s\nFramework:  %s\nPort:       %d\nDatabase:   %s\nRedis:      %s",
-		ui.BoldStyle.Render("Project detected"),
-		info.Language,
-		info.Framework,
-		info.Port,
-		boolYN(info.HasDatabase),
-		boolYN(info.HasRedis),
+	fmt.Println(ui.Heading("Project detected", ""))
+	fmt.Println(ui.Detail(ui.Rows(
+		[2]string{"Language", info.Language},
+		[2]string{"Framework", info.Framework},
+		[2]string{"Port", strconv.Itoa(info.Port)},
+		[2]string{"Database", boolYN(info.HasDatabase)},
+		[2]string{"Redis", boolYN(info.HasRedis)},
 	)))
 }
 
@@ -358,19 +409,7 @@ func boolYN(b bool) string {
 	return "No"
 }
 
-// sanitize removes control characters so generated or remote text cannot drive
-// the terminal (for example, to hide lines of a file under review).
-func sanitize(s string) string {
-	return strings.Map(func(r rune) rune {
-		if r == '\n' || r == '\t' {
-			return r
-		}
-		if unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) {
-			return -1
-		}
-		return r
-	}, s)
-}
+func sanitize(s string) string { return ui.Sanitize(s) }
 
 // printPlan prints the files verbatim and the steps the executor will take. The
 // steps come from Ship's code, not from the AI.
@@ -380,19 +419,36 @@ func printPlan(plan *ai.DeploymentPlan, executor *deploy.Executor, fromTemplate 
 		source = "built-in template"
 	}
 	fmt.Println()
-	fmt.Println(ui.BrandStyle.Render("Deployment plan (" + source + ")"))
+	styled := ui.Interactive()
+	if styled {
+		fmt.Println(ui.Heading("Deployment plan", source))
+	} else {
+		fmt.Println("Deployment plan (" + source + ")")
+	}
 	if plan.Summary != "" {
-		fmt.Println(sanitize(plan.Summary))
+		summary := sanitize(plan.Summary)
+		if styled {
+			summary = ui.Detail(summary)
+		}
+		fmt.Println(summary)
 	}
 
 	file := func(name, content string) {
 		fmt.Println()
+		if styled {
+			fmt.Println(ui.File(name, "", content))
+			return
+		}
 		fmt.Println(ui.BoldStyle.Render("── " + name + " ──"))
 		fmt.Println(strings.TrimRight(sanitize(content), "\n"))
 	}
 	if plan.Dockerfile == "" {
 		fmt.Println()
-		fmt.Println(ui.BoldStyle.Render("── Dockerfile ──") + " yours, unchanged")
+		if styled {
+			fmt.Println(ui.Heading("Dockerfile", "yours, unchanged"))
+		} else {
+			fmt.Println("── Dockerfile ── yours, unchanged")
+		}
 	} else {
 		file("Dockerfile", plan.Dockerfile)
 	}
@@ -410,48 +466,13 @@ func printPlan(plan *ai.DeploymentPlan, executor *deploy.Executor, fromTemplate 
 	}
 
 	fmt.Println()
-	fmt.Println(ui.BoldStyle.Render("Steps"))
+	if styled {
+		fmt.Println(ui.Heading("Steps", ""))
+	} else {
+		fmt.Println("Steps")
+	}
 	for i, s := range executor.StepNames() {
 		fmt.Printf("  %d. %s\n", i+1, s)
 	}
 	fmt.Println()
-}
-
-// runWithSpinner runs fn while showing an animated spinner line.
-func runWithSpinner[T any](label string, fn func() (T, error)) (T, error) {
-	type result struct {
-		val T
-		err error
-	}
-	ch := make(chan result, 1)
-	go func() {
-		v, err := fn()
-		ch <- result{v, err}
-	}()
-
-	frames := []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
-	tick := time.NewTicker(80 * time.Millisecond)
-	defer tick.Stop()
-
-	i := 0
-	for {
-		select {
-		case r := <-ch:
-			// Clear spinner line, print final status
-			mark := ui.CheckMark
-			if r.err != nil {
-				mark = ui.CrossMark
-			}
-			fmt.Printf("\r  %s %s                    \n", mark, label)
-			if r.err != nil {
-				var zero T
-				return zero, r.err
-			}
-			return r.val, nil
-		case <-tick.C:
-			frame := ui.BrandStyle.Render(frames[i%len(frames)])
-			fmt.Printf("\r  %s %s...", frame, label)
-			i++
-		}
-	}
 }

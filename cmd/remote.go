@@ -6,6 +6,7 @@ import (
 
 	"github.com/Koded0214h/ship/internal/config"
 	sshclient "github.com/Koded0214h/ship/internal/ssh"
+	"github.com/Koded0214h/ship/internal/ui"
 	"github.com/charmbracelet/huh"
 )
 
@@ -54,16 +55,18 @@ func connectWith(cfg *config.Config, interactive bool) (*sshclient.Client, error
 				return secret, nil
 			}
 			var secret string
-			err := huh.NewForm(huh.NewGroup(
+			err := ui.RunForm(huh.NewGroup(
 				huh.NewInput().Title("Passphrase for " + path).EchoMode(huh.EchoModePassword).Value(&secret),
-			)).Run()
+			))
 			if err == nil {
 				passphrases[path] = secret
 			}
 			return secret, err
 		}
 	}
-	return sshclient.Connect(options)
+	return ui.Spin("Connecting to "+cfg.Server.Host, func() (*sshclient.Client, error) {
+		return sshclient.Connect(options)
+	})
 }
 
 func hostKeyFile(keyType string) string {

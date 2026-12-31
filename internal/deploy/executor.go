@@ -46,8 +46,10 @@ type Executor struct {
 	localDir string
 	appPort  int
 
-	// Out receives build output and notices.
+	// Out receives build output, and notices when Notice is nil.
 	Out io.Writer
+	// Notice receives lines the user should still see after the step is done.
+	Notice func(string)
 
 	BuildTimeout time.Duration
 	PollInterval time.Duration
@@ -66,6 +68,15 @@ func New(client Remote, cfg *config.Config, plan *ai.DeploymentPlan, localDir st
 		client: client, cfg: cfg, plan: plan, localDir: localDir, appPort: appPort,
 		Out: io.Discard, BuildTimeout: 30 * time.Minute, PollInterval: 5 * time.Second,
 	}
+}
+
+func (e *Executor) notice(format string, args ...any) {
+	s := fmt.Sprintf(format, args...)
+	if e.Notice != nil {
+		e.Notice(s)
+		return
+	}
+	fmt.Fprintf(e.Out, "     %s\n", s)
 }
 
 type step struct {
@@ -183,7 +194,7 @@ func (e *Executor) checkPort(ctx context.Context) error {
 func (e *Executor) uploadSourceCode(ctx context.Context) error {
 	skipped, err := e.client.UploadDir(ctx, e.localDir, e.appDir)
 	for _, s := range skipped {
-		fmt.Fprintf(e.Out, "     not uploaded: %s\n", s)
+		e.notice("not uploaded: %s", s)
 	}
 	return err
 }
@@ -296,7 +307,7 @@ func (e *Executor) writeEnvTemplate(ctx context.Context) error {
 	}
 	switch strings.TrimSpace(out) {
 	case "exists":
-		fmt.Fprintf(e.Out, "     keeping the existing %s\n", remotePath)
+		e.notice("keeping the existing %s", remotePath)
 		return nil
 	case "missing":
 		content, err := envFile(e.plan.EnvVars)
@@ -306,7 +317,7 @@ func (e *Executor) writeEnvTemplate(ctx context.Context) error {
 		if err := e.client.WriteFile(ctx, remotePath, content, 0600); err != nil {
 			return err
 		}
-		fmt.Fprintf(e.Out, "     created %s — your local .env is never uploaded, so add your values there\n", remotePath)
+		e.notice("created %s — your local .env is never uploaded, so add your values there", remotePath)
 		return nil
 	default:
 		return fmt.Errorf("unexpected reply while checking %s: %q", remotePath, out)
