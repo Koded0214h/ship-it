@@ -157,7 +157,7 @@ func runInit(cmd *cobra.Command, args []string) error {
 	}
 
 	fmt.Println()
-	fmt.Println(ui.BesideTug(ui.Happy, strings.Join([]string{
+	fmt.Println(ui.BesideShip(ui.Arrived, strings.Join([]string{
 		ui.SuccessStyle.Bold(true).Render("Ship initialized!"),
 		cfg.App.Name + ui.MutedStyle.Render(" → ") + cfg.Server.User + "@" + cfg.Server.Host,
 		"",

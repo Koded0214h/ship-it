@@ -8,8 +8,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Meet Tug, Ship's tugboat mascot. `ship` on its own now shows a welcome screen with the next command to run.
-- `ship deploy` shows its steps live, with timings and the end of the build output. Ctrl+O shows more output, Ctrl+C stops cleanly, and a second Ctrl+C leaves at once.
+- `ship` on its own now shows a welcome screen with the next command to run.
+- `ship deploy` shows its steps live, with timings and the end of the build output, as a freighter loads a container for each step on its way to your server. Ctrl+O shows more output, Ctrl+C stops cleanly, and a second Ctrl+C leaves at once.
 
 ### Changed
 - Every command and prompt has a new look, and adapts to light and dark terminals. When output is piped or runs in CI, Ship still prints plain lines.

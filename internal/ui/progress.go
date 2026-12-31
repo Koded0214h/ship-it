@@ -274,11 +274,7 @@ func (m progressModel) View() string {
 	b.WriteString("\n")
 	if scene {
 		progress := float64(max(m.number-1, 0)) / float64(max(m.steps, 1))
-		mood := Idle
-		if m.frame%34 < 2 {
-			mood = Blink
-		}
-		b.WriteString(indent(Voyage(min(m.width-4, 72), progress, mood, m.frame), "  ") + "\n\n")
+		b.WriteString(indent(Voyage(min(m.width-4, 72), progress, Underway, m.frame), "  ") + "\n\n")
 	}
 	b.WriteString("  " + ansi.Truncate(m.footer(), max(m.width-3, 10), "…"))
 	return b.String()

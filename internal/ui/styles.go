@@ -49,7 +49,7 @@ func Interactive() bool {
 	return term.IsTerminal(os.Stdin.Fd()) && term.IsTerminal(os.Stdout.Fd()) && os.Getenv("TERM") != "dumb"
 }
 
-// hasColor is false under NO_COLOR, where the mascot would be unreadable blocks.
+// hasColor is false under NO_COLOR, where the freighter would be unreadable blocks.
 func hasColor() bool { return lipgloss.ColorProfile() != termenv.Ascii }
 
 // Width is the usable terminal width.
