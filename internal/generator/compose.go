@@ -12,13 +12,13 @@ func DockerCompose(info *detector.ProjectInfo, appName string, port int, ssl boo
 
 	sb.WriteString("services:\n")
 	sb.WriteString(appService(info, appName))
-	sb.WriteString(nginxService(ssl))
+	sb.WriteString(nginxService(appName, ssl))
 
 	if info.HasDatabase {
-		sb.WriteString(postgresService())
+		sb.WriteString(postgresService(appName))
 	}
 	if info.HasRedis {
-		sb.WriteString(redisService())
+		sb.WriteString(redisService(appName))
 	}
 	if info.HasWorker && workerCommand(info) != "" {
 		sb.WriteString(workerService(info, appName))
@@ -54,7 +54,7 @@ func appService(info *detector.ProjectInfo, appName string) string {
 `, appName, depends)
 }
 
-func nginxService(ssl bool) string {
+func nginxService(appName string, ssl bool) string {
 	ports := `      - "80:80"`
 	if ssl {
 		ports += `
@@ -63,7 +63,7 @@ func nginxService(ssl bool) string {
 	return fmt.Sprintf(`
   nginx:
     image: nginx:alpine
-    container_name: nginx
+    container_name: %s-nginx
     restart: unless-stopped
     ports:
 %s
@@ -74,7 +74,7 @@ func nginxService(ssl bool) string {
     depends_on:
       app:
         condition: service_started
-`, ports)
+`, appName, ports)
 }
 
 func dependsOn(info *detector.ProjectInfo) string {
@@ -96,11 +96,11 @@ func dependsOn(info *detector.ProjectInfo) string {
 	return sb.String()
 }
 
-func postgresService() string {
-	return `
+func postgresService(appName string) string {
+	return fmt.Sprintf(`
   postgres:
     image: postgres:16-alpine
-    container_name: postgres
+    container_name: %s-postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-app}
@@ -115,14 +115,14 @@ func postgresService() string {
       interval: 10s
       timeout: 5s
       retries: 5
-`
+`, appName)
 }
 
-func redisService() string {
-	return `
+func redisService(appName string) string {
+	return fmt.Sprintf(`
   redis:
     image: redis:7-alpine
-    container_name: redis
+    container_name: %s-redis
     restart: unless-stopped
     command: redis-server --appendonly yes
     volumes:
@@ -134,7 +134,7 @@ func redisService() string {
       interval: 10s
       timeout: 5s
       retries: 5
-`
+`, appName)
 }
 
 func workerService(info *detector.ProjectInfo, appName string) string {

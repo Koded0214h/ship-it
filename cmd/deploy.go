@@ -122,6 +122,9 @@ func runDeploy(cmd *cobra.Command, args []string) error {
 	if plan.DockerCompose, err = deploy.SetPublicPort(plan.DockerCompose, cfg.App.PublicPort); err != nil {
 		return err
 	}
+	if plan.DockerCompose, err = deploy.ScopeContainerNames(plan.DockerCompose, cfg.App.Name); err != nil {
+		return err
+	}
 
 	// Step 4: Show exactly what will be used, then confirm.
 	preview := deploy.New(nil, cfg, plan, root, info.Port)

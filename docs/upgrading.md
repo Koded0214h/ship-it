@@ -8,9 +8,9 @@ Use the same method you installed with, then confirm the version:
 
 ```sh
 brew upgrade ship                       # Homebrew
-./install.sh                            # re-run the install script
+curl -fsSL https://raw.githubusercontent.com/Koded0214h/ship-it/main/install.sh | sh   # install script
 go install github.com/Koded0214h/ship@latest
-ship --version                          # should report v0.2.0 or newer
+ship --version                          # should print 0.2.0 or newer
 ```
 
 Windows users: download the latest `windows_amd64.zip` from the [releases page](https://github.com/Koded0214h/ship-it/releases/latest) and replace the old binary.
@@ -23,9 +23,11 @@ On the server, look inside each `~/ship/<app>` directory for a `.env` file and S
 
 Treat every secret that was in an uploaded `.env` as exposed: rotate database passwords, API keys and tokens. `v0.2.0` also generates random database passwords instead of `changeme`.
 
-## 4. Check for containers stopped by an old deploy
+## 4. Check for containers removed by an old deploy
 
-`v0.1.0` could stop and remove every container on the server, including ones belonging to other apps. List the running containers, then restart any that your earlier deploys stopped. `v0.2.0` builds images first and replaces only the app's own running containers.
+`v0.1.0` could stop and remove every container on the server, including ones belonging to other apps. Run `docker ps -a` on the server to see what's left. Containers that `v0.1.0` removed won't appear; bring those apps back with their own `docker compose up -d`, or however you deployed them. Data in named volumes is kept unless it was pruned.
+
+`v0.2.0` builds images first and replaces only the app's own running containers.
 
 ## 5. Behaviour changes to expect
 

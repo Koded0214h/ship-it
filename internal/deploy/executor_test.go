@@ -15,6 +15,7 @@ import (
 	"github.com/Koded0214h/ship/internal/config"
 	"github.com/Koded0214h/ship/internal/detector"
 	"github.com/Koded0214h/ship/internal/generator"
+	"gopkg.in/yaml.v3"
 )
 
 // fakeRemote records commands and fails those containing failOn.
@@ -249,5 +250,74 @@ func TestPublicPort(t *testing.T) {
 	}
 	if url := healthCheckURL("1.2.3.4", 8090); url != "http://1.2.3.4:8090" {
 		t.Errorf("health URL %s", url)
+	}
+}
+
+func TestScopeContainerNames(t *testing.T) {
+	// An AI-style plan with fixed names.
+	compose := `services:
+  app:
+    build: .
+    container_name: myapp
+  nginx:
+    image: nginx:alpine
+    container_name: nginx
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres
+  cache:
+    image: redis:7-alpine
+`
+	got, err := ScopeContainerNames(compose, "demo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Services map[string]map[string]any `yaml:"services"`
+	}
+	if err := yaml.Unmarshal([]byte(got), &doc); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{"app": "demo", "nginx": "demo-nginx", "postgres": "demo-postgres", "cache": nil}
+	for svc, name := range want {
+		if doc.Services[svc]["container_name"] != name {
+			t.Errorf("%s: container_name = %v, want %v", svc, doc.Services[svc]["container_name"], name)
+		}
+	}
+	if doc.Services["nginx"]["image"] != "nginx:alpine" {
+		t.Error("other fields must be kept")
+	}
+
+	// Already scoped (the built-in templates): returned untouched.
+	if again, _ := ScopeContainerNames(got, "demo"); again != got {
+		t.Error("a compose file that is already scoped must not be rewritten")
+	}
+	if _, err := ScopeContainerNames("services: [", "demo"); err == nil {
+		t.Error("invalid YAML must be an error")
+	}
+}
+
+func TestTemplatesScopeContainersToTheApp(t *testing.T) {
+	info := &detector.ProjectInfo{Language: "Python", Framework: "Django", Port: 8000, RootDir: t.TempDir(),
+		HasDatabase: true, HasRedis: true, HasWorker: true}
+	for _, name := range []string{"alpha", "beta"} {
+		plan := generator.BuildPlan(info, name, "")
+		for _, want := range []string{
+			"container_name: " + name + "\n", "container_name: " + name + "-nginx\n",
+			"container_name: " + name + "-postgres\n", "container_name: " + name + "-redis\n",
+			"container_name: " + name + "-worker\n",
+		} {
+			if !strings.Contains(plan.DockerCompose, want) {
+				t.Errorf("%s: missing %q", name, want)
+			}
+		}
+		for _, bad := range []string{"container_name: nginx\n", "container_name: postgres\n", "container_name: redis\n"} {
+			if strings.Contains(plan.DockerCompose, bad) {
+				t.Errorf("%s: still has %q", name, bad)
+			}
+		}
+		if same, _ := ScopeContainerNames(plan.DockerCompose, name); same != plan.DockerCompose {
+			t.Errorf("%s: template names should already match the deploy-time rule", name)
+		}
 	}
 }
