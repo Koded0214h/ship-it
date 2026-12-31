@@ -141,9 +141,13 @@ go install github.com/Koded0214h/ship@latest
 
 > Already installed? `brew upgrade ship`, or run the install script again, then check `ship --version`.
 
+For uninstall instructions, see [Getting Started](docs/getting-started.md#uninstall).
+
 ---
 
 ## Quick start
+
+For tab completion, see [Shell completion](docs/getting-started.md#shell-completion).
 
 ```bash
 ship init              # detect your project, choose a server, SSH key and (optionally) an AI provider

@@ -28,7 +28,7 @@ frontend/           Marketing site (React + Vite), not shipped in the CLI binary
 
 ```bash
 git clone https://github.com/Koded0214h/ship-it.git
-cd ship
+cd ship-it
 go build -o ship .
 ./ship --help
 ```
@@ -60,6 +60,19 @@ npm run dev
 
 Add tests with non-trivial logic. No server is needed: `internal/deploy` has a fake `Remote`, and `internal/ssh/sshtest` runs an in-process SSH server. The nginx syntax test runs when `nginx` and `openssl` are installed. PRs that only add coverage (issues labeled `testing`) are very welcome.
 
+## AI-assisted contributions
+
+You're welcome to use AI tools (Copilot, Claude, ChatGPT, agents) to help write a contribution. You are still the author, and you're responsible for every line, so the same bar applies as for any PR:
+
+- **Understand and stand behind the change.** Be ready to explain any part of it and to answer review comments yourself. A reply that just pastes a model's output isn't an answer.
+- **Only claim what you actually did.** If the PR says you ran the tests, deployed to a server or tried the commands, you did. If you couldn't, say so; that's fine. A check that wasn't run is better than one claimed falsely.
+- **Check facts against the code.** Commands, flags, file paths and behaviour you describe must match the repository as it is now. AI tools often invent flags or describe how they expect things to work. For docs, run the commands you document wherever you can.
+- **Say that you used AI.** One line in the PR description is enough, e.g. "Drafted with an AI assistant, reviewed and tested by me." It helps reviewers know where to look harder.
+- **One person, one PR per issue.** Before starting, check whether someone has already opened a PR for the issue. If you want to take an issue, comment on it first.
+- **No automated PR submission.** Bots or agents that open PRs across many repositories, or many PRs here, without a person reviewing each one, will be closed without review, and repeat accounts may be blocked.
+
+PRs that don't meet this bar may be closed with a short explanation, even when the change itself is small.
+
 ## Maintainers and merging
 
 Anyone can open a PR. Right now, [@Koded0214h](https://github.com/Koded0214h) is the sole maintainer and the only person who merges to `main`. `main` is protected: no direct pushes, PRs required, CI must pass before merge.
@@ -70,7 +83,8 @@ A PR is expected to be rejected or sent back for changes if it:
 - lacks tests for new non-trivial logic where tests are reasonably expected,
 - introduces a breaking change without prior discussion in an issue,
 - is poorly documented (unclear PR description, no comments on non-obvious logic),
-- bundles unrelated changes together.
+- bundles unrelated changes together,
+- doesn't meet the [AI-assisted contributions](#ai-assisted-contributions) bar (for example, claims testing that wasn't done, or documents flags that don't exist).
 
 **Becoming a maintainer:** there's no formal process yet, given the project's size — it'll happen organically as contributors show sustained, trustworthy involvement (multiple merged PRs, thoughtful issue triage/review). If you're interested, say so in an issue or PR discussion.
 

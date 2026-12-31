@@ -1,5 +1,6 @@
 # Ship Docs
 
+- [Preparing a fresh Ubuntu VPS](preparing-a-server.md) — Docker, Compose v2, SSH user and firewall.
 - [Getting Started](getting-started.md) — installing Ship and running through `init` → `connect` → `deploy`, plus `doctor`, `logs`, and `config`.
 - [Configuration](configuration.md) — the full `.ship/config.yaml` schema and what each field does.
 - [Architecture](architecture.md) — how a deploy flows from project detection to a running container on your VPS.
