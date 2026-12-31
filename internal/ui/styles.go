@@ -12,7 +12,8 @@ import (
 )
 
 var (
-	Brand   = lipgloss.AdaptiveColor{Light: "#b93a04", Dark: "#f2691b"}
+	// Brand is a darker cut of #ff541f, which glares as text on a terminal.
+	Brand   = lipgloss.AdaptiveColor{Light: "#b5330a", Dark: "#db4312"}
 	Sea     = lipgloss.AdaptiveColor{Light: "#2468a8", Dark: "#5aa9e6"}
 	Success = lipgloss.AdaptiveColor{Light: "#15803d", Dark: "#22c55e"}
 	Warning = lipgloss.AdaptiveColor{Light: "#a16207", Dark: "#f59e0b"}

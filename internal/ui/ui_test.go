@@ -39,7 +39,7 @@ func TestSpritesAreRectangular(t *testing.T) {
 func TestVoyageKeepsItsSize(t *testing.T) {
 	withColor(t)
 	for _, width := range []int{0, 30, 72} {
-		want := max(width, tugWidth+dockWidth+3)
+		want := max(width, minVoyage)
 		for _, progress := range []float64{-1, 0, 0.5, 1, 2} {
 			for frame := range 40 {
 				lines := strings.Split(Voyage(width, progress, Idle, frame), "\n")

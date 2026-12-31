@@ -30,7 +30,6 @@ func CurrentFirst[T comparable](current T, options []huh.Option[T]) []huh.Option
 
 func formTheme() *huh.Theme {
 	t := huh.ThemeBase()
-	ink := lipgloss.Color("#2a1005")
 
 	f := &t.Focused
 	f.Base = f.Base.BorderStyle(lipgloss.RoundedBorder()).BorderForeground(Brand)
@@ -45,7 +44,7 @@ func formTheme() *huh.Theme {
 	f.SelectedOption = lipgloss.NewStyle().Foreground(Brand)
 	f.NextIndicator = f.NextIndicator.Foreground(Brand)
 	f.PrevIndicator = f.PrevIndicator.Foreground(Brand)
-	f.FocusedButton = f.FocusedButton.Foreground(ink).Background(lipgloss.Color("#f2691b")).Bold(true)
+	f.FocusedButton = f.FocusedButton.Foreground(lipgloss.Color("#ffffff")).Background(lipgloss.Color("#db4312")).Bold(true)
 	f.BlurredButton = lipgloss.NewStyle().Foreground(Muted).Padding(0, 2).MarginRight(1)
 	f.TextInput.Cursor = lipgloss.NewStyle().Foreground(Brand)
 	f.TextInput.Prompt = lipgloss.NewStyle().Foreground(Brand)

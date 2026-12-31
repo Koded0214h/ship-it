@@ -24,24 +24,26 @@ const (
 	dockWidth   = 7
 	sceneHeight = 10 // pixels; five terminal lines
 	seaRow      = 8
+	minVoyage   = tugWidth + dockWidth + 6
 )
 
-// Each letter is a color in pixelColors; a dot is transparent.
+// Tug faces right, toward the dock: bow and eyes ahead, funnel behind. Each
+// letter is a color in pixelColors; a dot is transparent.
 var tugBody = []string{
-	"...WWWWWW.KK...",
-	"...WWWWWW.FF...",
-	"...WWWWWW.FF..H",
+	"..KK.WWWWWWW...",
+	"..FF.WWWWWWW...",
+	"..FF.WWWWWWW.HH",
 	"HHHHHHHHHHHHHHH",
-	"HHHHHHHHHHHHHH.",
-	".DDDDDDDDDDDD..",
+	".HHHHHHHHHHHHH.",
+	"..DDDDDDDDDDD..",
 }
 
 // Faces are drawn over the wheelhouse, starting at its second row.
 var tugFaces = map[Mood][]string{
-	Idle:  {".E..E.", ".E..E."},
-	Blink: {"......", ".E..E."},
-	Happy: {".E..E.", "P.EE.P"},
-	Sad:   {"......", ".E..E."},
+	Idle:  {"..E..E.", "..E..E."},
+	Blink: {".......", "..E..E."},
+	Happy: {"..E..E.", ".P.EE.P"},
+	Sad:   {".......", "..E..E."},
 }
 
 // The dock is the server Tug is sailing to.
@@ -58,10 +60,10 @@ var pixelColors = map[byte]lipgloss.TerminalColor{
 	'W': lipgloss.Color("#ffe3c9"),                                 // wheelhouse
 	'E': lipgloss.Color("#2a1005"),                                 // eyes
 	'P': lipgloss.Color("#ff9a8a"),                                 // cheeks
-	'K': lipgloss.Color("#8a4b2d"),                                 // funnel cap
-	'F': lipgloss.Color("#d94f0c"),                                 // funnel
-	'H': lipgloss.Color("#f2691b"),                                 // hull
-	'D': lipgloss.Color("#a83a06"),                                 // hull below the rail
+	'K': lipgloss.Color("#6b3a2a"),                                 // funnel cap
+	'F': lipgloss.Color("#a8300a"),                                 // funnel
+	'H': lipgloss.Color("#db4312"),                                 // hull
+	'D': lipgloss.Color("#8f2707"),                                 // hull below the rail
 	'~': lipgloss.Color("#3b8fd9"),                                 // sea
 	'-': lipgloss.Color("#2468a8"),                                 // sea, deeper
 	'^': lipgloss.Color("#a9d6f5"),                                 // foam
@@ -152,14 +154,14 @@ func (c canvas) drawTug(x int, mood Mood, frame int, underway bool) {
 		y = 3 // riding low
 	}
 	c.draw(x, y, tugBody)
-	c.draw(x+3, y+1, tugFaces[mood])
+	c.draw(x+5, y+1, tugFaces[mood])
 	if !underway {
 		return
 	}
 	// Puffs leave the funnel and trail behind.
 	for puff := range 2 {
 		age := (frame/3 + puff*3) % 6
-		px := x + 10 - age
+		px := x + 2 - age
 		c.set(px, 1-age/3, 'o')
 		if age > 0 && age < 5 {
 			c.set(px+1, 1-age/3, 'o')
@@ -171,13 +173,13 @@ func (c canvas) drawTug(x int, mood Mood, frame int, underway bool) {
 func Tug(mood Mood, frame int) string {
 	c := newCanvas(tugWidth+4, sceneHeight)
 	c.drawSea(frame)
-	c.drawTug(2, mood, frame, mood != Sad)
+	c.drawTug(3, mood, frame, mood != Sad)
 	return c.String()
 }
 
 // Voyage draws Tug on its way to the server. Progress runs from 0 to 1.
 func Voyage(width int, progress float64, mood Mood, frame int) string {
-	width = max(width, tugWidth+dockWidth+3)
+	width = max(width, minVoyage)
 	c := newCanvas(width, sceneHeight)
 	c.drawSea(frame)
 
@@ -195,8 +197,9 @@ func Voyage(width int, progress float64, mood Mood, frame int) string {
 	c.set(dock+1, 3, light)
 	c.set(dock+1, 5, light)
 
-	travel := dock - tugWidth - 1
-	x := int(min(max(progress, 0), 1)*float64(travel) + 0.5)
+	const start = 3 // room for the smoke
+	travel := dock - tugWidth - 1 - start
+	x := start + int(min(max(progress, 0), 1)*float64(travel)+0.5)
 	c.drawTug(x, mood, frame, mood != Sad && progress < 1)
 	return c.String()
 }
