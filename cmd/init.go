@@ -29,7 +29,12 @@ func runInit(cmd *cobra.Command, args []string) error {
 	fmt.Println()
 
 	if _, err := os.Stat(".ship/config.yaml"); err == nil {
-		ok, err := askYesNo("Replace the existing config?", ".ship/config.yaml already exists here.")
+		ok, err := ui.Ask(ui.Question{
+			Title:       "Replace the existing config?",
+			Description: ".ship/config.yaml already exists here.",
+			Yes:         "Yes, start over",
+			No:          "No, keep it",
+		})
 		if err != nil {
 			return err
 		}
@@ -172,8 +177,12 @@ func useSSHAlias(ctx context.Context, cfg *config.Config) (string, error) {
 	if host.Proxied {
 		fmt.Println(ui.WarningStyle.Render("⚠ This alias uses a jump host or proxy command, which Ship does not support."))
 	}
-	use, err := askYesNo(fmt.Sprintf("Use the SSH config entry %q?", cfg.Server.Host),
-		fmt.Sprintf("host %s, user %s, port %d. Ship saves these values, not the alias.", host.HostName, host.User, host.Port))
+	use, err := ui.Ask(ui.Question{
+		Title:       fmt.Sprintf("Use the SSH config entry %q?", cfg.Server.Host),
+		Description: fmt.Sprintf("host %s, user %s, port %d. Ship saves these values, not the alias.", host.HostName, host.User, host.Port),
+		Yes:         "Yes, use these details",
+		No:          "No, I'll enter them myself",
+	})
 	if err != nil || !use {
 		return "", err
 	}
@@ -276,16 +285,14 @@ func generateKey() (string, error) {
 	fmt.Println(cmdBox)
 	fmt.Println()
 
-	// Pause so user can read the instructions
-	var ready bool
-	if err := ui.RunForm(
-		huh.NewGroup(
-			ui.Confirm().
-				Title("Have you added the key to your server?").
-				Description("Ship needs this key to connect. You can always re-run 'ship connect' to verify.").
-				Value(&ready),
-		),
-	); err != nil {
+	// Pause so user can read the instructions. Either answer continues.
+	if _, err := ui.Ask(ui.Question{
+		Title:       "Have you added the key to your server?",
+		Description: "Ship needs this key to connect. Run 'ship connect' at any time to check it.",
+		Yes:         "Yes, it's added",
+		No:          "Not yet, I'll add it later",
+		Default:     true,
+	}); err != nil {
 		return "", err
 	}
 

@@ -46,9 +46,13 @@ func connectWith(cfg *config.Config, interactive bool) (*sshclient.Client, error
 	}
 	if interactive {
 		options.ConfirmHostKey = func(host, keyType, fingerprint string) (bool, error) {
-			return askYesNo("Trust this server?",
-				fmt.Sprintf("First connection to %s.\n%s fingerprint: %s\nCompare it with your VPS provider's console, or run on the server:\n  ssh-keygen -lf /etc/ssh/ssh_host_%s_key.pub",
-					host, keyType, fingerprint, hostKeyFile(keyType)))
+			return ui.Ask(ui.Question{
+				Title: "Trust this server?",
+				Description: fmt.Sprintf("First connection to %s.\n%s fingerprint: %s\nCompare it with your VPS provider's console, or run on the server:\n  ssh-keygen -lf /etc/ssh/ssh_host_%s_key.pub",
+					host, keyType, fingerprint, hostKeyFile(keyType)),
+				Yes: "Yes, trust it and connect",
+				No:  "No, don't connect",
+			})
 		}
 		options.Passphrase = func(path string) (string, error) {
 			if secret, ok := passphrases[path]; ok {

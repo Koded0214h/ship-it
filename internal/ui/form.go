@@ -15,9 +15,6 @@ func RunForm(groups ...*huh.Group) error {
 	return huh.NewForm(groups...).WithTheme(formTheme()).Run()
 }
 
-// Confirm is a yes or no question. Its buttons sit under the text.
-func Confirm() *huh.Confirm { return huh.NewConfirm().WithButtonAlignment(lipgloss.Left) }
-
 // CurrentFirst moves the option holding the current value to the top. huh
 // scrolls a menu to its preselected option, which hides everything above it.
 func CurrentFirst[T comparable](current T, options []huh.Option[T]) []huh.Option[T] {
@@ -44,8 +41,6 @@ func formTheme() *huh.Theme {
 	f.SelectedOption = lipgloss.NewStyle().Foreground(Brand)
 	f.NextIndicator = f.NextIndicator.Foreground(Brand)
 	f.PrevIndicator = f.PrevIndicator.Foreground(Brand)
-	f.FocusedButton = f.FocusedButton.Foreground(lipgloss.Color("#ffffff")).Background(lipgloss.Color("#db4312")).Bold(true)
-	f.BlurredButton = lipgloss.NewStyle().Foreground(Muted).Padding(0, 2).MarginRight(1)
 	f.TextInput.Cursor = lipgloss.NewStyle().Foreground(Brand)
 	f.TextInput.Prompt = lipgloss.NewStyle().Foreground(Brand)
 	f.TextInput.Placeholder = FaintStyle

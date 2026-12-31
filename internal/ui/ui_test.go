@@ -182,3 +182,30 @@ func TestCurrentFirst(t *testing.T) {
 		t.Fatal("an unknown value changed the order")
 	}
 }
+
+func TestQuestionKeys(t *testing.T) {
+	key := func(s string) tea.KeyMsg { return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(s)} }
+	enter, down := tea.KeyMsg{Type: tea.KeyEnter}, tea.KeyMsg{Type: tea.KeyDown}
+	for _, c := range []struct {
+		name          string
+		def           bool
+		keys          []tea.KeyMsg
+		yes, answered bool
+	}{
+		{"enter keeps a no default", false, []tea.KeyMsg{enter}, false, true},
+		{"enter keeps a yes default", true, []tea.KeyMsg{enter}, true, true},
+		{"moving changes the answer", false, []tea.KeyMsg{down, enter}, true, true},
+		{"y answers", false, []tea.KeyMsg{key("y")}, true, true},
+		{"n answers", true, []tea.KeyMsg{key("n")}, false, true},
+		{"moving alone does not answer", false, []tea.KeyMsg{down}, true, false},
+		{"ctrl+c does not answer", true, []tea.KeyMsg{{Type: tea.KeyCtrlC}}, true, false},
+	} {
+		var m tea.Model = questionModel{Question: Question{Title: "Deploy?", Yes: "Yes, deploy it", No: "No"}, yes: c.def, width: 80}
+		for _, k := range c.keys {
+			m, _ = m.Update(k)
+		}
+		if got := m.(questionModel); got.yes != c.yes || got.answered != c.answered {
+			t.Errorf("%s: yes=%v answered=%v", c.name, got.yes, got.answered)
+		}
+	}
+}
