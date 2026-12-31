@@ -99,9 +99,9 @@ func (w Welcome) Render(width int) string {
 	width = min(width-2, 92)
 	const leftWidth = 36
 
-	left := []string{BoldStyle.Render("Welcome aboard!"), ""}
+	left := []string{BoldStyle.Render("Your app, on a server you own."), ""}
 	if hasColor() {
-		left = append(left, Tug(Happy, 7), "")
+		left = append(left, Tug(), "")
 	}
 	left = append(left, MutedStyle.Render(ansi.TruncateLeft(w.Dir, max(0, lipgloss.Width(w.Dir)-leftWidth+4), "…")), w.Status)
 
@@ -149,9 +149,9 @@ func titledBox(title, body string, width int) string {
 }
 
 // BesideTug puts text next to the mascot, or alone when color is off.
-func BesideTug(mood Mood, text string) string {
+func BesideTug(text string) string {
 	if !hasColor() || Width() < 60 {
 		return indent(text, "  ")
 	}
-	return lipgloss.JoinHorizontal(lipgloss.Center, indent(Tug(mood, 7), "  "), "   ", text)
+	return lipgloss.JoinHorizontal(lipgloss.Center, indent(Tug(), "  "), "   ", text)
 }

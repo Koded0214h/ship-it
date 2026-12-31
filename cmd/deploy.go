@@ -184,7 +184,7 @@ func runDeploy(cmd *cobra.Command, args []string) error {
 		if ui.Interactive() {
 			hint = "ship logs           container output\nship logs --build   the full build output\nship doctor         check the server"
 		}
-		fmt.Println(ui.BesideTug(ui.Sad, ui.MutedStyle.Render(hint)))
+		fmt.Println(ui.BesideTug(ui.MutedStyle.Render(hint)))
 		fmt.Println()
 		return err
 	}
@@ -200,7 +200,7 @@ func runDeploy(cmd *cobra.Command, args []string) error {
 		fmt.Println("  http://" + host)
 		return nil
 	}
-	fmt.Println(ui.BesideTug(ui.Happy, strings.Join([]string{
+	fmt.Println(ui.BesideTug(strings.Join([]string{
 		ui.SuccessStyle.Bold(true).Render("Deployed successfully!") + ui.MutedStyle.Render("  "+ui.Elapsed(time.Since(start))),
 		ui.BrandStyle.Render("http://" + host),
 		"",
@@ -215,7 +215,7 @@ func runLive(ctx context.Context, cfg *config.Config, executor *deploy.Executor)
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	progress := &ui.Progress{
-		Title:  "Hauling " + cfg.App.Name + " to " + cfg.Server.Host,
+		Title:  "Deploying " + cfg.App.Name + " to " + cfg.Server.Host,
 		Steps:  len(executor.StepNames()),
 		Cancel: cancel,
 	}
@@ -327,7 +327,7 @@ func aiPlan(ctx context.Context, cfg *config.Config, info *detector.ProjectInfo,
 	ctx, cancel := context.WithTimeout(ctx, aiTimeout)
 	defer cancel()
 	start := time.Now()
-	plan, err := ui.Spin("Charting a course with "+provider.Name(), func() (*ai.DeploymentPlan, error) {
+	plan, err := ui.Spin("Generating a plan with "+provider.Name(), func() (*ai.DeploymentPlan, error) {
 		return provider.GenerateDeploymentPlan(ctx, info, userPrompt)
 	})
 	fmt.Printf("\n  %s Generate deployment plan%s\n", ui.Check(err == nil), ui.MutedStyle.Render("  "+ui.Elapsed(time.Since(start))))

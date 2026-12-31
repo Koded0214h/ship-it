@@ -8,7 +8,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Meet Tug, Ship's tugboat mascot. `ship` on its own now shows a welcome screen with the next command to run.
+- Tug, a small tugboat, is Ship's mascot. `ship` on its own now shows a welcome screen with the next command to run.
 - `ship deploy` shows its steps live, with timings and the end of the build output. Ctrl+O shows more output, Ctrl+C stops cleanly, and a second Ctrl+C leaves at once.
 
 ### Changed

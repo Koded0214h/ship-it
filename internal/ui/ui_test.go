@@ -42,7 +42,7 @@ func TestVoyageKeepsItsSize(t *testing.T) {
 		want := max(width, minVoyage)
 		for _, progress := range []float64{-1, 0, 0.5, 1, 2} {
 			for frame := range 40 {
-				lines := strings.Split(Voyage(width, progress, Idle, frame), "\n")
+				lines := strings.Split(Voyage(width, progress, frame), "\n")
 				if len(lines) != sceneHeight/2 {
 					t.Fatalf("%d lines, want %d", len(lines), sceneHeight/2)
 				}
@@ -137,7 +137,7 @@ func TestProgressViewFitsTheTerminal(t *testing.T) {
 	withColor(t)
 	for _, size := range [][2]int{{100, 40}, {60, 20}, {30, 10}} {
 		for _, expanded := range []bool{false, true} {
-			m := update(newProgressModel("Hauling app to host", 10, nil), tea.WindowSizeMsg{Width: size[0], Height: size[1]}, stepMsg("Build images"))
+			m := update(newProgressModel("Deploying app to host", 10, nil), tea.WindowSizeMsg{Width: size[0], Height: size[1]}, stepMsg("Build images"))
 			m.expanded = expanded
 			for range 60 {
 				m = update(m, outputMsg{strings.Repeat("long ", 60)})
