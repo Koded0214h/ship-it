@@ -27,9 +27,10 @@ var logsCmd = &cobra.Command{
 }
 
 var statusCmd = &cobra.Command{
-	Use:   "status",
-	Short: "Show the containers of your deployed application",
-	RunE:  runStatus,
+	Use:     "status",
+	Short:   "Show the containers of your deployed application",
+	Example: `  ship status    # show the app's containers`,
+	RunE:    runStatus,
 }
 
 func init() {

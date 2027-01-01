@@ -18,9 +18,10 @@ import (
 )
 
 var doctorCmd = &cobra.Command{
-	Use:   "doctor",
-	Short: "Run diagnostics on your Ship setup",
-	RunE:  runDoctor,
+	Use:     "doctor",
+	Short:   "Run diagnostics on your Ship setup",
+	Example: `  ship doctor    # diagnose problems`,
+	RunE:    runDoctor,
 }
 
 // minFreeDiskKB is what a build comfortably needs.
